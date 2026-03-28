@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Seguridad - 2FA e Integridad</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                SecurityHub
+            </div>
+            <div class="header-actions">
+                <div class="user-info" id="userInfo" style="display: none;">
+                    <div class="user-status online"></div>
+                    <span id="userName">Usuario</span>
+                    <button class="btn-secondary" style="padding: 6px 12px; margin: 0;" onclick="logout()">Salir</button>
+                </div>
+                <div id="noUserInfo" class="user-info">
+                    <span style="color: var(--text-secondary);">No autenticado</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div id="authSection">
+            <div class="main-wrapper">
+                <div class="card">
+                    <div class="card-title">Autenticación</div>
+                    
+                    <div class="tabs">
+                        <button class="tab-button active" onclick="switchTab('login', this)">Login</button>
+                        <button class="tab-button" onclick="switchTab('register', this)">Registro</button>
+                    </div>
+
+                    <div id="loginTab" class="tab-content active">
+                        <div id="loginAlert"></div>
+                        
+                        <div class="form-group">
+                            <label>Usuario</label>
+                            <input type="text" id="loginUsername" placeholder="Ingresa tu usuario">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Contraseña</label>
+                            <input type="password" id="loginPassword" placeholder="Ingresa tu contraseña">
+                        </div>
+
+                        <button class="btn btn-primary" id="loginBtn" onclick="loginStep1()">Continuar</button>
+                    </div>
+
+                    <div id="registerTab" class="tab-content">
+                        <div id="registerAlert"></div>
+
+                        <div class="form-group">
+                            <label>Usuario</label>
+                            <input type="text" id="registerUsername" placeholder="Elige un usuario único">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Contraseña</label>
+                            <input type="password" id="registerPassword" placeholder="Mínimo 8 caracteres">
+                        </div>
+
+                        <button class="btn btn-primary" id="registerBtn" onclick="register()">Crear Cuenta</button>
+                    </div>
+                </div>
+
+                <div class="card" id="twoFactorCard" style="display: none;">
+                    <div class="card-title">Verificación 2FA</div>
+                    <div id="twoFactorAlert"></div>
+
+                    <div class="form-group">
+                        <label>Código de Autenticación</label>
+                        <input type="text" id="twoFactorCode" placeholder="Ingresa el código de 6 dígitos" maxlength="6">
+                        <small style="color: var(--text-secondary);">Escanea con tu aplicación autenticadora (Google Authenticator, Authy, etc.)</small>
+                    </div>
+
+                    <button class="btn btn-primary" id="twoFactorBtn" onclick="loginStep2()">Verificar Código</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="mainSection" style="display: none;">
+            <div class="main-wrapper">
+                <div class="card">
+                    <div class="card-title">Enviar Mensaje</div>
+                    <div id="sendMessageAlert"></div>
+
+                    <div class="form-group">
+                        <label>Mensaje</label>
+                        <textarea id="messageContent" placeholder="Escribe tu mensaje..." maxlength="500"></textarea>
+                        <small style="color: var(--text-secondary);">Máximo 500 caracteres</small>
+                    </div>
+
+                    <div class="form-group" style="display: flex; align-items: center; gap: 10px;">
+                        <input type="checkbox" id="skipVerificationCheckbox" style="width: auto; margin: 0;">
+                        <label for="skipVerificationCheckbox" style="margin: 0; font-size: 13px;">Enviar sin verificación (para prueba)</label>
+                    </div>
+
+                    <button class="btn btn-primary" id="sendBtn" onclick="sendMessage()">Enviar</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Mensajes Recibidos</div>
+                    
+                    <div class="tabs">
+                        <button class="tab-button active" onclick="switchTab('allMessages', this)">Todos</button>
+                        <button class="tab-button" onclick="switchTab('verifiedMessages', this)">Verificados</button>
+                    </div>
+
+                    <div id="allMessagesTab" class="tab-content active">
+                        <div id="messagesAlert"></div>
+                        <div id="messagesList" class="messages-container">
+                            <p style="color: var(--text-secondary); text-align: center;">Cargando...</p>
+                        </div>
+                    </div>
+
+                    <div id="verifiedMessagesTab" class="tab-content">
+                        <div id="verifiedList" class="messages-container">
+                            <p style="color: var(--text-secondary); text-align: center;">Cargando...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 30px;">
+                <div class="card-title">Monitor del Sistema</div>
+
+                <div class="system-monitor">
+                    <div class="system-monitor__top">
+                        <div class="system-monitor__meta">
+                            <div class="system-monitor__label">Origen de datos</div>
+                            <div class="system-monitor__value">Sistema secundario</div>
+                        </div>
+
+                        <div class="system-monitor__meta">
+                            <div class="system-monitor__label">Conexión</div>
+                            <div class="system-monitor__value" id="monitorConnection">-</div>
+                        </div>
+
+                        <div class="system-monitor__meta">
+                            <div class="system-monitor__label">Última actualización</div>
+                            <div class="system-monitor__value" id="monitorLastUpdate">-</div>
+                        </div>
+                    </div>
+
+                    <div class="system-monitor__stats">
+                        <div class="metric">
+                            <div class="metric__label">Total</div>
+                            <div class="metric__value" id="metricTotal">-</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric__label">Verificados</div>
+                            <div class="metric__value" id="metricVerified">-</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric__label">Rechazados</div>
+                            <div class="metric__value" id="metricRejected">-</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric__label">Integridad</div>
+                            <div class="metric__value" id="metricIntegrity">-</div>
+                        </div>
+                    </div>
+
+                    <div class="system-monitor__bar">
+                        <div class="bar">
+                            <div class="bar__labels">
+                                <span>Tasa de verificación</span>
+                                <span id="metricVerifiedRate">-</span>
+                            </div>
+                            <div class="bar__track">
+                                <div class="bar__fill" id="verifiedRateBar" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>Sistema de Seguridad - 2FA e Integridad | © 2026 | 
+            <a href="#" onclick="showAbout(); return false;">Acerca de</a>
+        </p>
+    </footer>
+
+    <!-- Modal para QR 2FA -->
+    <div id="qrModal" class="qr-modal" style="display: none;">
+        <div class="qr-modal__overlay" onclick="closeQrModal()"></div>
+        <div class="qr-modal__content">
+            <button class="qr-modal__close" onclick="closeQrModal()">Cerrar</button>
+            <h2>Registra tu Autenticador</h2>
+            <p style="color: var(--text-secondary); text-align: center; margin-bottom: 20px;">Escanea este código QR con Google Authenticator, Authy u otra app autenticadora</p>
+            <div id="qrModalBody" class="qr-modal__body"></div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

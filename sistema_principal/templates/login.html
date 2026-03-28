@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Sistema 2FA</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 450px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 { text-align: center; color: #333; margin-bottom: 30px; }
+        .step {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .step-num {
+            width: 35px;
+            height: 35px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+        .step.active .step-num { background: #28a745; }
+        .step.error .step-num { background: #dc3545; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; color: #555; font-weight: 500; }
+        input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input:focus { outline: none; border-color: #667eea; }
+        input:disabled { background: #f5f5f5; cursor: not-allowed; }
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        button:hover { transform: translateY(-2px); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .step2 { display: none; }
+        .step2.active { display: block; }
+        .success-msg {
+            background: #d4edda;
+            color: #155724;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+        }
+        .success-msg.active { display: block; }
+        .message {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .message.error { background: #f8d7da; color: #721c24; }
+        .message.info { background: #cce5ff; color: #004085; }
+        .nav-link { text-align: center; margin-top: 20px; }
+        .nav-link a { color: #667eea; text-decoration: none; }
+        .token-display {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 32px;
+            font-family: monospace;
+            letter-spacing: 8px;
+            margin: 20px 0;
+            color: #333;
+        }
+        .token-countdown {
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Iniciar Sesión</h1>
+        
+        <div id="message" class="message" style="display: none;"></div>
+        
+        <div class="step active" id="step1">
+            <div class="step-num">1</div>
+            <div>
+                <strong>Paso 1:</strong> Credenciales
+            </div>
+        </div>
+        
+        <div id="step1-form">
+            <div class="form-group">
+                <label>Usuario</label>
+                <input type="text" id="username" placeholder="Tu usuario">
+            </div>
+            <div class="form-group">
+                <label>Contraseña</label>
+                <input type="password" id="password" placeholder="Tu contraseña">
+            </div>
+            <button onclick="loginStep1()">Continuar</button>
+        </div>
+        
+        <div class="step2" id="step2">
+            <div class="step active">
+                <div class="step-num">✓</div>
+                <div><strong>Credenciales verificadas</strong></div>
+            </div>
+            
+            <div style="margin: 20px 0;">
+                <label>Ingresa el código de tu app de autenticación</label>
+                <input type="text" id="token" placeholder="000000" maxlength="6" autocomplete="off">
+            </div>
+            
+            <button onclick="loginStep2()">Verificar</button>
+        </div>
+        
+        <div class="success-msg" id="success-msg">
+            <h2>✓ Acceso Permitido</h2>
+            <p>Has iniciado sesión correctamente</p>
+        </div>
+        
+        <div class="nav-link">
+            <a href="/register">¿No tienes cuenta? Regístrate</a>
+        </div>
+    </div>
+
+    <script>
+        async function loginStep1() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const message = document.getElementById('message');
+            
+            if (!username || !password) {
+                showMessage('Completa todos los campos', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/login/step1', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password }),
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('step1').classList.remove('active');
+                    document.getElementById('step1').classList.add('error');
+                    document.getElementById('step1-form').style.display = 'none';
+                    document.getElementById('step2').classList.add('active');
+                    document.getElementById('username').disabled = true;
+                    document.getElementById('password').disabled = true;
+                    document.getElementById('token').focus();
+                    hideMessage();
+                } else {
+                    showMessage(data.message, 'error');
+                }
+            } catch (err) {
+                showMessage('Error de conexión', 'error');
+            }
+        }
+        
+        async function loginStep2() {
+            const token = document.getElementById('token').value.trim();
+            
+            if (!token || token.length !== 6) {
+                showMessage('Ingresa un código de 6 dígitos', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/login/step2', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token }),
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('step2').style.display = 'none';
+                    document.getElementById('success-msg').classList.add('active');
+                } else {
+                    showMessage(data.message, 'error');
+                }
+            } catch (err) {
+                showMessage('Error de conexión', 'error');
+            }
+        }
+        
+        function showMessage(text, type) {
+            const msg = document.getElementById('message');
+            msg.textContent = text;
+            msg.className = 'message ' + type;
+            msg.style.display = 'block';
+        }
+        
+        function hideMessage() {
+            document.getElementById('message').style.display = 'none';
+        }
+        
+        document.getElementById('password').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') loginStep1();
+        });
+        
+        document.getElementById('token').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') loginStep2();
+        });
+    </script>
+</body>
+</html>
