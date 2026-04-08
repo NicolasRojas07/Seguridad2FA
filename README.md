@@ -8,31 +8,31 @@ Este proyecto implementa un sistema de seguridad completo con autenticación de 
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│                         ARQUITECTURA DEL SISTEMA                         │
+│                         ARQUITECTURA DEL SISTEMA                        │
 ├─────────────────────────────────────────────────────────────────────────┤
-│                                                                          │
+│                                                                         │
 │  ┌──────────────────────┐              ┌──────────────────────┐         │
 │  │   SISTEMA PRINCIPAL  │              │  SISTEMA SECUNDARIO  │         │
-│  │   Puerto: 5002      │              │   Puerto: 5003        │         │
+│  │   Puerto: 5002       │              │   Puerto: 5003       │         │
 │  │                      │              │                      │         │
-│  │  ┌────────────────┐ │              │  ┌────────────────┐  │         │
-│  │  │ Auth Service   │ │              │  │Backup Auth     │  │         │
-│  │  │ - Registro    │ │              │  │ - Muestra COD │  │         │
-│  │  │ - Login Step1 │ │              │  │ - QR backup   │  │         │
-│  │  └────────────────┘ │              │  └────────────────┘  │         │
+│  │  ┌────────────────┐  │              │  ┌────────────────┐  │         │
+│  │  │ Auth Service   │  │              │  │Backup Auth     │  │         │
+│  │  │ - Registro     │  │              │  │ - Muestra COD  │  │         │
+│  │  │ - Login Step1  │  │              │  │ - QR backup    │  │         │
+│  │  └────────────────┘  │              │  └────────────────┘  │         │
 │  │         │            │              │          │           │         │
-│  │  ┌────────────────┐ │              │  ┌────────────────┐  │         │
-│  │  │ 2FA Service    │ │              │  │Integrity Svc   │  │         │
-│  │  │ - Verificar   │ │──────────────│  │ - Verificar   │  │         │
-│  │  │   TOTP        │ │  Mensajes    │  │   HMAC-SHA256 │  │         │
-│  │  └────────────────┘ │  firmados    │  └────────────────┘  │         │
+│  │  ┌────────────────┐  │              │  ┌────────────────┐  │         │
+│  │  │ 2FA Service    │  │              │  │Integrity Svc   │  │         │
+│  │  │ - Verificar    │  │──────────────│  │ - Verificar    │  │         │
+│  │  │   TOTP         │  │  Mensajes    │  │   HMAC-SHA256  │  │         │
+│  │  └────────────────┘  │  firmados    │  └────────────────┘  │         │
 │  │                      │              │                      │         │
-│  │  ┌────────────────┐ │              │  ┌────────────────┐  │         │
-│  │  │ User Repository│ │              │  │ Message Store  │  │         │
-│  │  │ (JSON)        │ │              │  │ (JSON)        │  │         │
-│  │  └────────────────┘ │              │  └────────────────┘  │         │
+│  │  ┌────────────────┐  │              │  ┌────────────────┐  │         │
+│  │  │ User Repository│  │              │  │ Message Store  │  │         │
+│  │  │ (JSON)         │  │              │  │ (JSON)         │  │         │
+│  │  └────────────────┘  │              │  └────────────────┘  │         │
 │  └──────────────────────┘              └──────────────────────┘         │
-│                                                                          │
+│                                                                         │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -42,26 +42,26 @@ Este proyecto implementa un sistema de seguridad completo con autenticación de 
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                    FLUJO: AUTENTICACIÓN DE DOS PASOS                    │
 ├─────────────────────────────────────────────────────────────────────────┤
-│                                                                          │
-│  1. Registro en Sistema Principal                                        │
+│                                                                         │
+│  1. Registro en Sistema Principal                                       │
 │     POST /api/register → {username, password}                           │
-│     → Genera secret_2fa (TOTP)                                         │
+│     → Genera secret_2fa (TOTP)                                          │
 │     → Devuelve QR para Google Authenticator                             │
-│                                                                          │
-│  2. Registro en Sistema Secundario (Opcional - Respaldo)               │
-│     POST /api/authenticator/register → {username, secret_2fa}          │
+│                                                                         │
+│  2. Registro en Sistema Secundario (Opcional - Respaldo)                │
+│     POST /api/authenticator/register → {username, secret_2fa}           │
 │     → Permite ver códigos TOTP sin smartphone                           │
-│                                                                          │
-│  3. Login Paso 1: Credenciales                                         │
+│                                                                         │
+│  3. Login Paso 1: Credenciales                                          │
 │     POST /api/login/step1 → {username, password}                        │
 │     → Verifica password                                                 │
-│     → Pide código 2FA                                                  │
-│                                                                          │
-│  4. Login Paso 2: Segundo Factor                                       │
-│     POST /api/login/step2 → {token}                                    │
-│     → Verifica código TOTP                                             │
+│     → Pide código 2FA                                                   │
+│                                                                         │
+│  4. Login Paso 2: Segundo Factor                                        │
+│     POST /api/login/step2 → {token}                                     │ 
+│     → Verifica código TOTP                                              │
 │     → Acceso concedido                                                  │
-│                                                                          │
+│                                                                         │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
